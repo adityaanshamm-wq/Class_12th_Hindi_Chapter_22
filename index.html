@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>जन-जन का चेहरा एक — क्विज़</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --card:#111827;        /* gray-900 */
+      --text:#e5e7eb;        /* gray-200 */
+      --muted:#94a3b8;       /* slate-400 */
+      --accent:#22c55e;      /* green-500 */
+      --danger:#ef4444;      /* red-500 */
+      --primary:#3b82f6;     /* blue-500 */
+    }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:linear-gradient(180deg,#0b1023,#0f172a 40%,#0b1023);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .container{ width:100%; max-width:880px; padding:16px; }
+    .card{
+      background:var(--card);
+      border:1px solid #1f2937; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    header{
+      padding:18px 20px; border-bottom:1px solid #1f2937;
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .title{ font-weight:800; letter-spacing:.2px; }
+    .progress{
+      width:42%; max-width:360px; background:#0b1222; border-radius:999px; height:10px; overflow:hidden; border:1px solid #1f243a;
+    }
+    .bar{ height:100%; width:0%; background:linear-gradient(90deg,#3b82f6,#22c55e); transition:width .35s ease; }
+
+    .content{ padding:20px; }
+    .question{
+      font-size:1.12rem; line-height:1.55; margin-bottom:14px; font-weight:800;
+    }
+    .options{ display:grid; gap:10px; }
+    .option{
+      border:1px solid #1f2937; border-radius:12px; padding:12px 14px;
+      background:#0b1222; color:var(--text);
+      display:flex; gap:12px; align-items:flex-start; cursor:pointer;
+      transition:transform .08s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .option:hover{ border-color:#334155; }
+    .option:active{ transform:scale(.99); }
+    .opt-label{
+      font-weight:800; color:#93c5fd; min-width:28px;
+    }
+    .correct{ background:rgba(34,197,94,.12); border-color:var(--accent); }
+    .wrong{ background:rgba(239,68,68,.12); border-color:var(--danger); }
+    .disabled{ pointer-events:none; opacity:.98; }
+
+    .status{
+      margin-top:14px; font-size:.95rem; color:var(--muted);
+      min-height:24px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    }
+    .scoreline{ font-weight:800; color:#93c5fd; }
+
+    .controls{
+      display:flex; justify-content:center; align-items:center;
+      padding:16px; border-top:1px solid #1f2937; gap:12px;
+    }
+    .btn{
+      appearance:none; border:none; border-radius:999px;
+      padding:12px 20px; font-weight:800; cursor:pointer;
+      transition:transform .08s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn-primary{
+      background:var(--primary); color:white;
+      box-shadow:0 8px 20px rgba(59,130,246,.35);
+    }
+    .btn-primary:active{ transform:scale(.98); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; box-shadow:none; }
+
+    .final{ text-align:center; padding:30px 20px; }
+    .final h2{
+      margin:0; font-size:1.6rem;
+      background:linear-gradient(90deg,#22c55e,#3b82f6);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      font-weight:800;
+    }
+    .final p{ color:var(--muted); margin:8px 0 18px; }
+    .emoji{ font-size:2rem; }
+    .pill{
+      display:inline-block; margin-top:8px; padding:10px 14px; border-radius:999px;
+      background:#0b1222; border:1px solid #1f243a; color:#93c5fd; font-weight:800;
+    }
+
+    @media (max-width:480px){
+      .question{ font-size:1.04rem; }
+      header .progress{ width:52%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="card">
+      <header>
+        <div class="title">मुक्तिबोध — क्विज़</div>
+        <div class="progress" aria-label="Progress">
+          <div class="bar" id="bar"></div>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="nextBtn" disabled>Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="ding" preload="auto" src="ding.mp3"></audio>
+  <audio id="dong" preload="auto" src="dong.mp3"></audio>
+
+  <script>
+    const labels = ["A","B","C","D"];
+
+    // Question bank (23) - Updated for Gajanan Madhav Muktibodh
+    const QA = [
+      { q:"गजानन माधव मुक्तिबोध का जन्म कब हुआ था ?", opts:["13 नवंबर 1917 को","11 सितंबर 1918 को","22 अक्टूबर 1917 को","15 दिसंबर 1920 को"], ans:0 },
+      { q:"मुक्तिबोध की मां का क्या नाम था ?", opts:["पुतलीबाई","पार्वतीबाई","अंबिकाबाई","राधाबाई"], ans:1 },
+      { q:"मुक्तिबोध ने किस का संपादन किया ?", opts:["आजादी","नया खून","कर्मवीर","सरस्वती"], ans:1 },
+      { q:"कौन सी कृति मुक्तिबोध की है ?", opts:["चांद का मुंह टेढ़ा है","रास्ता इधर से हैं","खंडिता","द्रोपदी"], ans:3 },
+      { q:"जन जन का चेहरा एक के रचनाकार हैं ?", opts:["गजानन माधव मुक्तिबोध","अज्ञेय","रघुवीर सहाय","ज्ञानेंद्रपति"], ans:0 },
+      { q:"मुक्तिबोध की कविता है –", opts:["गांव का घर","जन जन का चेहरा एक हैं","उषा","पुत्र वियोग"], ans:1 },
+      { q:"‛नए साहित्य का सौंदर्यशास्त्र’ के लेखक हैं –", opts:["ओमप्रकाश वाल्मीकि","मुक्तिबोध","हजारी प्रसाद द्विवेदी","डॉ नगेंद्र"], ans:1 },
+      { q:"कामायनी: एक पुनर्विचार के रचयिता है –", opts:["डॉ नगेंद्र","डॉ रामविलास शर्मा","मुक्तिबोध","नंददुलारे वाजपेई"], ans:2 },
+      { q:"मुक्तिबोध के पिता का क्या नाम था ?", opts:["ऋतुराज मुक्तिबोध","सुंदर राज मुक्तिबोध","माधव राज मुक्तिबोध","गजराज मुक्तिबोध"], ans:2 },
+      { q:"कौन सी रचना मुक्तिबोध की नहीं है ?", opts:["नई कविता का आत्मसंघर्ष","बिहारी : पूर्वमूल्यांकन","कामायनी : एक पुनर्विचार","भूरी-भूरी खाक धूल"], ans:1 },
+      { q:"मुक्तिबोध किस सप्तक के कवि थे ?", opts:["तार सप्तक","दूसरा सप्तक","तीसरा सप्तक","चौथा सप्तक"], ans:0 },
+      { q:"मुक्तिबोध का जन्म हुआ था-", opts:["रामगढ़","भोपाल","श्योपुर","वाराणसी"], ans:2 },
+      { q:"मुक्तिबोध ने एम. ए. किस विषय से किया था ?", opts:["अंग्रेजी","इतिहास","हिन्दी","भूगोल"], ans:2 },
+      { q:"मुक्तिबोध ने किस पत्र का सम्पादन किया था ?", opts:["नया खून","नया सवेरा","नया रंग","नया जमाना"], ans:0 },
+      { q:"विराट प्रकाश के साथ किसकी ज्वाला एक है ?", opts:["क्रान्ति की","संघर्ष की","हुंकार की","शोषण की"], ans:0 },
+      { q:"‘जन-जन का चेहरा एक’ शीर्षक कविता के कवि हैं-", opts:["शमशेर बहादुर सिंह","रघुवीर सहाय","ज्ञानेन्द्रपति","गजानन माधव मुक्तिबोध"], ans:3 },
+      { q:"गजानन माधव मुक्तिबोध की रचना है-", opts:["जन-जन का चेहरा एक","हार-जीत","गाँव का घर","उषा"], ans:0 },
+      { q:"मुक्तिबोध का जन्म स्थल है-", opts:["बिहार","दिल्ली","छत्तीसगढ़","पंजाब"], ans:2 },
+      { q:"कौन– सी रचना मुक्तिबोध की है?", opts:["दिव्यदान","मुझे चाँद चाहिए","भौर का तारा","चाँद का मुँह टेढ़ा है"], ans:3 },
+      { q:"कौन-सी कृति मुक्तिबोध की नहीं है ?", opts:["भूरी-भूरी खाक धूल","अँधेरे में","ब्रह्मराक्षस","सीढ़ियों पर धूप"], ans:3 },
+      { q:"किन्होंने प्राय: लम्बी कविताएँ ही लिखी हैं ?", opts:["गजानन माधव मुक्तिबोध","भूषण","नाभादास","जायसी"], ans:0 },
+      { q:"गजानन माधव मुक्तिबोध अपने रचनात्मक जीवन में किन दो प्रधान वैश्विक विचारधाराओं के संसर्ग में आए ?", opts:["अस्तित्ववाद एवं मार्क्सवाद","क्षणवाद एवं छायावाद","प्रयोगवादी एवं प्रभाववादी","प्रगतिवादी एवं व्यक्तिवादी"], ans:0 },
+      { q:"“नील नदी, अमेजन, मिसौरी में वेदना से गाती हुई बहती बहाती हुई जिन्दगी की धारा एक’ यह पंक्ति किस शीर्षक कविता से है?", opts:["हार-जीत","गाँव का घर","जन-जन का चेहरा एक","उषा"], ans:2 }
+    ];
+
+    let idx = 0;
+    let score = 0;
+    let locked = false; 
+    const contentEl = document.getElementById('content');
+    const nextBtn = document.getElementById('nextBtn');
+    const bar = document.getElementById('bar');
+    const ding = document.getElementById('ding');
+    const dong = document.getElementById('dong');
+
+    function renderQuestion(i){
+      const total = QA.length;
+      const q = QA[i];
+      const pct = Math.round((i)/total*100);
+      bar.style.width = pct + '%';
+
+      contentEl.innerHTML = `
+        <div class="question">${i+1}. ${q.q}</div>
+        <div class="options" id="options">
+          ${q.opts.map((t, k) => `
+            <div class="option" data-idx="${k}">
+              <div class="opt-label">${labels[k]}</div>
+              <div class="opt-text">${t}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="status" id="status">
+          <span class="scoreline">Score: ${score}/${i}</span>
+          <span>${i+1} / ${total}</span>
+        </div>
+      `;
+      nextBtn.disabled = true;
+      locked = false;
+
+      const opts = Array.from(document.querySelectorAll('.option'));
+      opts.forEach(opt => {
+        opt.addEventListener('click', () => onSelect(opt, i, q.ans, opts), { once:true });
+      });
+    }
+
+    function onSelect(optEl, i, correctIdx, allOpts){
+      if(locked) return;
+      locked = true;
+
+      const picked = Number(optEl.dataset.idx);
+      if(picked === correctIdx){
+        optEl.classList.add('correct');
+        try { ding.currentTime = 0; ding.play(); } catch(e){}
+        score++;
+        setStatus(`सही! ✅`);
+      } else {
+        optEl.classList.add('wrong');
+        const corr = allOpts.find(o => Number(o.dataset.idx) === correctIdx);
+        if(corr) corr.classList.add('correct');
+        try { dong.currentTime = 0; dong.play(); } catch(e){}
+        setStatus(`गलत! ❌ सही उत्तर दिखाया गया है।`);
+      }
+
+      allOpts.forEach(o => o.classList.add('disabled'));
+      nextBtn.disabled = false;
+    }
+
+    function setStatus(text){
+      const status = document.getElementById('status');
+      status.innerHTML = `
+        <span>${text}</span>
+        <span class="scoreline">Score: ${score}/${idx+1}</span>
+      `;
+    }
+
+    function renderFinal(){
+      bar.style.width = '100%';
+      const percent = Math.round((score/QA.length)*100);
+      contentEl.innerHTML = `
+        <div class="final">
+          <div class="emoji">🎉</div>
+          <h2>बधाई हो!</h2>
+          <p>आपने गजानन माधव मुक्तिबोध क्विज़ पूरा किया!</p>
+          <div class="pill">Final Score: ${score}/${QA.length} (${percent}%)</div>
+        </div>
+      `;
+      nextBtn.textContent = "Restart ↻";
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if(idx < QA.length - 1){
+        idx++;
+        renderQuestion(idx);
+      } else if (idx === QA.length - 1){
+        renderFinal();
+        idx++; 
+      } else {
+        idx = 0; score = 0;
+        nextBtn.textContent = "Next ▶";
+        renderQuestion(idx);
+      }
+    });
+
+    renderQuestion(idx);
+  </script>
+</body>
+</html>
+
